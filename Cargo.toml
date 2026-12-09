@@ -1,0 +1,47 @@
+[package]
+name = "axnox_storage"
+version = "0.1.0"
+edition = "2021"
+description = "AxNox Storage core - scan a chosen scope, try every way to save space, apply only the safe ones"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+dirs = "6"
+walkdir = "2"
+blake3 = "1"
+trash = "5"
+oxipng = { version = "9", default-features = false, features = ["parallel"] }
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_IO",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_RemoteDesktop",
+    "Win32_System_JobObjects",
+] }
+
+[workspace]
+members = ["src-tauri"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+
+# Keep debug builds small: line numbers only for our crates, no debug info for dependencies.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+# oxipng is slow without optimizations; keep it fast in debug/test builds too.
+[profile.dev.package.oxipng]
+opt-level = 3
+
+[dev-dependencies]
+walkdir = "2"

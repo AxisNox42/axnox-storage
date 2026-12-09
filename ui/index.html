@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AxNox Storage</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="win">
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 11h7M9.5 15l2.5 2.5 2.5-2.5"/></g></svg><span><b>AxNox</b> Storage</span></div>
+    <div class="wc">
+      <button id="btn-min" title="최소화"><i data-ic="min"></i></button>
+      <button id="btn-max" title="최대화"><i data-ic="max"></i></button>
+      <button id="btn-close" title="닫기"><i data-ic="x"></i></button>
+    </div>
+  </div>
+  <div class="errbar" id="errbar" hidden>
+    <span id="errtext"></span>
+    <button class="btn ghost sm" id="errclose" title="닫기"><i data-ic="x"></i></button>
+  </div>
+  <div class="work" id="work" hidden>
+    <div class="w-top">
+      <span class="w-phase" id="w-phase"></span>
+      <span class="w-count" id="w-count"></span>
+      <button class="btn sm" id="w-cancel"><i data-ic="stop"></i>취소</button>
+    </div>
+    <div class="bar"><i id="w-bar"></i></div>
+    <div class="w-cur" id="w-cur"></div>
+  </div>
+  <div class="body">
+    <nav class="nav">
+      <button class="tab active" data-page="scope"><i data-ic="scope"></i><span>범위</span></button>
+      <button class="tab" data-page="result"><i data-ic="chart"></i><span>결과</span><b class="badge" id="nav-saving" hidden></b></button>
+      <button class="tab" data-page="history"><i data-ic="history"></i><span>기록</span></button>
+      <div class="spacer"></div>
+      <div class="drives" id="drives"></div>
+    </nav>
+
+    <!-- 범위 -->
+    <main class="main" id="page-scope">
+      <div class="page-head">
+        <div>
+          <h2>범위</h2>
+          <p>어디를 줄일지 고르세요. 분석은 아무것도 바꾸지 않고, 표본으로 시험만 해요.</p>
+        </div>
+        <div class="actions">
+          <button class="btn cta" id="btn-scan"><i data-ic="play"></i>분석 시작</button>
+        </div>
+      </div>
+
+      <section class="card sec">
+        <div class="sec-head">
+          <div>
+            <h3>분석할 폴더·드라이브</h3>
+            <p class="help dim">켜 둔 곳만 살펴봐요. 안쪽 폴더를 따로 넣으면 바깥 것에 합쳐져요.</p>
+          </div>
+          <button class="btn sm" id="btn-add-scope"><i data-ic="plus"></i>폴더 추가</button>
+        </div>
+        <div class="rows" id="scopes"></div>
+        <div class="empty sm" id="scopes-empty" hidden>아직 범위가 없어요. 폴더를 추가하거나 아래 드라이브를 눌러 넣으세요.</div>
+        <div class="quick" id="quick"></div>
+      </section>
+
+      <section class="card sec">
+        <div class="sec-head">
+          <div>
+            <h3>제외할 폴더</h3>
+            <p class="help dim">여기 넣은 폴더는 아무 방법도 쓰지 않아요. 결과 화면에서 "제외"를 눌러도 여기에 들어와요.</p>
+          </div>
+          <button class="btn sm" id="btn-add-ex"><i data-ic="plus"></i>폴더 추가</button>
+        </div>
+        <div class="rows" id="excludes"></div>
+        <div class="empty sm" id="excludes-empty" hidden>제외한 폴더가 없어요.</div>
+      </section>
+
+      <section class="card sec">
+        <h3>시도할 방법</h3>
+        <div class="methods" id="methods">
+          <label class="m-row"><span class="m-ic"><i data-ic="broom"></i></span><span class="m-txt"><b>다시 생기는 폴더 정리</b><small>빌드 결과(target)·node_modules·__pycache__·7일 지난 임시 파일</small></span><button class="toggle" data-m="cleanup" role="switch"></button></label>
+          <label class="m-row"><span class="m-ic"><i data-ic="copy"></i></span><span class="m-txt"><b>중복 파일</b><small>1MB 넘는 똑같은 파일을 하나만 남기고 휴지통으로</small></span><button class="toggle" data-m="dupes" role="switch"></button></label>
+          <label class="m-row"><span class="m-ic"><i data-ic="compress"></i></span><span class="m-txt"><b>투명 압축 (WOF)</b><small>XPRESS4K·8K·16K·LZX를 모두 시험해서 가장 좋은 것으로. 파일은 평소처럼 열려요</small></span><button class="toggle" data-m="wof" role="switch"></button></label>
+          <label class="m-row"><span class="m-ic"><i data-ic="image"></i></span><span class="m-txt"><b>PNG 무손실 최적화</b><small>픽셀은 그대로, 압축만 다시. 3% 넘게 줄면 바꾸고 원본은 휴지통으로</small></span><button class="toggle" data-m="png" role="switch"></button></label>
+        </div>
+        <div class="age-row">
+          <span>최근</span>
+          <input type="number" id="min-age" min="0" max="3650" step="1">
+          <span>일 안에 바뀐 파일은 건드리지 않기</span>
+        </div>
+        <label class="age-row proj-row" id="proj-row">
+          <button class="toggle" id="proj-toggle" role="switch"></button>
+          <span>작업 프로젝트·도구는 건드리지 않기 <small>Unity·Unreal·Godot 프로젝트, Unity 에디터·Unreal·Blender·Houdini 설치 폴더, .blend·.psd·.hip·.fbx 같은 작업 파일</small></span>
+        </label>
+      </section>
+
+      <section class="card sec safe">
+        <h3><i data-ic="shield"></i>자동으로 빼는 것</h3>
+        <ul class="safe-list">
+          <li>Windows·복구·앱 저장소(WindowsApps) 폴더, 페이지·최대 절전 파일, 시스템 파일</li>
+          <li>바로가기·정션, OneDrive 온라인 전용 파일, 암호화·이미 압축된 파일</li>
+          <li>자주 바뀌는 파일(DB·로그·가상 디스크·드라이버)은 압축하지 않아요</li>
+          <li>프로그램 폴더 안에서는 중복을 지우거나 PNG를 바꾸지 않아요</li>
+          <li>Unity·Unreal·Godot 프로젝트, Unity 에디터·Unreal·Blender·Houdini 설치 폴더, .blend·.psd·.hip 같은 작업 파일 (위 설정으로 끌 수 있음)</li>
+          <li>24시간 안에 바뀐 빌드 폴더(빌드 중일 수 있음), 쓰는 중이거나 권한 없는 파일</li>
+        </ul>
+      </section>
+    </main>
+
+    <!-- 결과 -->
+    <main class="main" id="page-result" hidden>
+      <div class="page-head">
+        <div>
+          <h2>결과</h2>
+          <p id="r-sub">분석한 뒤에 여기에 나와요.</p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="btn-rescan"><i data-ic="refresh"></i>다시 분석</button>
+        </div>
+      </div>
+      <div class="empty" id="r-empty">
+        <span class="e-ic"><i data-ic="chart"></i></span>
+        <h3>아직 분석하지 않았어요</h3>
+        <p>범위를 고르고 분석을 시작하면, 방법마다 시험해 본 결과와 아낄 수 있는 용량이 나와요.</p>
+        <button class="btn" id="btn-go-scope">범위로 가기</button>
+      </div>
+      <div id="r-body" hidden>
+        <div class="summary card">
+          <div class="s-main">
+            <span class="s-label">아낄 수 있는 용량 (예상)</span>
+            <span class="s-num" id="s-num"></span>
+          </div>
+          <div class="s-meta" id="s-meta"></div>
+        </div>
+        <div class="card limits">
+          <div class="lim-row">
+            <span class="m-ic"><i data-ic="gauge"></i></span>
+            <span class="m-txt"><b>CPU 사용 한도</b><small>분석하고 적용할 때 PC 전체 CPU의 이만큼까지만 써요.</small></span>
+            <div class="seg" id="cpu-seg" role="radiogroup" aria-label="CPU 사용 한도">
+              <button data-cpu="25" role="radio">25%</button><button data-cpu="50" role="radio">50%</button><button data-cpu="75" role="radio">75%</button><button data-cpu="100" role="radio">제한 없음</button>
+            </div>
+          </div>
+          <label class="lim-row boost" id="boost-row">
+            <span class="m-ic"><i data-ic="bolt"></i></span>
+            <span class="m-txt"><b>고속 모드</b><small>적용하는 동안 다른 프로그램을 효율 모드로 낮춰서 남는 CPU를 몰아 써요. 위 한도는 그대로 지키고, 끝나면 원래대로 돌려요.</small></span>
+            <button class="toggle" id="boost-toggle" role="switch"></button>
+          </label>
+        </div>
+        <div id="r-methods"></div>
+        <section class="card sec">
+          <div class="sec-head">
+            <div>
+              <h3><i data-ic="shield"></i>빼 둔 것</h3>
+              <p class="help dim">망가질 수 있어서 뺀 것과, 시험해 보니 효과가 없어서 뺀 것이에요.</p>
+            </div>
+          </div>
+          <div class="ex-table" id="r-excluded"></div>
+        </section>
+        <section class="card sec">
+          <h3>시도했지만 넣지 않은 방법</h3>
+          <div class="no-list" id="r-not"></div>
+        </section>
+      </div>
+    </main>
+
+    <!-- 기록 -->
+    <main class="main" id="page-history" hidden>
+      <div class="page-head">
+        <div>
+          <h2>기록</h2>
+          <p>적용한 작업과 되돌리는 방법이에요.</p>
+        </div>
+      </div>
+      <div class="rows card hist" id="hist"></div>
+      <div class="empty" id="hist-empty" hidden>
+        <span class="e-ic"><i data-ic="history"></i></span>
+        <h3>아직 적용한 작업이 없어요</h3>
+        <p>결과 화면에서 방법을 적용하면 여기에 남아요.</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="sheet">
+    <h3 id="m-title"></h3>
+    <p id="m-text"></p>
+    <div class="m-actions">
+      <button class="btn ghost" id="m-no">취소</button>
+      <button class="btn danger-fill" id="m-yes"></button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="mock-tauri.js"></script>
+<script src="api.js"></script>
+<script src="icons.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

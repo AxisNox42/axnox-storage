@@ -1,0 +1,56 @@
+:root{
+  /* AxNox 공통 토큰 v2 (2026-11-28) — 기준: 루트 README.md §1·§2.1, 원본 Axnox_Craft/ui/base.css */
+  --bg:#121315; --s1:#1a1b1e; --s2:#222428; --s3:#2c2e33;
+  --border:#383a40; --border-strong:#676a73;
+  --text:#f1f1f3; --text-2:#b9bbc2; --text-3:#90939b;
+  --brand:#e3c84a;        /* Storage 앱 색: 타이틀바 아이콘·진행 바·분석 시작 버튼만 */
+  --on-brand:#1c1804;
+  --danger:#ff7a6b; --ok:#4fd18b; --focus:#ffd28a;
+  --scrim:rgba(8,8,10,.72);
+  --r-s:6px; --r-m:10px; --r-l:16px;
+  --scheme:dark;
+  --font-default:"Pretendard","Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-ui:var(--font-default);
+  --ease:cubic-bezier(.2,.8,.2,1);
+
+  /* v1 이름 → v2 값 (라이트 테마에서도 아래 값이 따라 바뀜) */
+  --glass:var(--s1);
+  --glass-hi:var(--s3);
+  --line:var(--border);
+  --accent:var(--border-strong);
+  --accent-solid:var(--text);
+  --accent-tint:var(--s3);
+  --accent-tint-2:var(--s2);
+  --pulse:241,241,243;
+  --danger-line:color-mix(in srgb,var(--danger) 45%,var(--border));
+  --danger-tint:color-mix(in srgb,var(--danger) 12%,var(--bg));
+  --ok-line:color-mix(in srgb,var(--ok) 45%,var(--border));
+  --menu-bg:var(--s3);
+  --on-color:#121315;
+  --r:var(--r-l);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{background:var(--bg);color:var(--text);font:14px/1.55 var(--font-ui);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.label{font-size:13px;font-weight:600;color:var(--text-2)}
+
+.card{background:var(--s1);border:1px solid var(--border);border-radius:var(--r-l);transition:background .18s var(--ease)}
+.card.lift:hover{background:var(--s2)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--s3);color:var(--text);font-weight:600;white-space:nowrap;transition:background .18s var(--ease),filter .18s var(--ease)}
+.btn:hover{background:var(--s2)}
+.btn.primary{background:var(--text);border-color:var(--text);color:var(--bg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.ghost{border-color:transparent;background:none;color:var(--text-2)}
+.btn.ghost:hover{background:var(--s2);color:var(--text)}
+.btn.danger:hover{color:var(--danger)}
+.btn.sm{height:30px;padding:0 11px;font-size:13px}
+.btn svg{width:16px;height:16px}
+
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text-3);flex:none}
+
+svg.i{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.fill{fill:currentColor;stroke:none}

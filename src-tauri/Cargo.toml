@@ -1,6 +1,6 @@
 [package]
 name = "axnox-storage-app"
-version = "0.1.6"
+version = "0.1.7"
 description = "AxNox Storage - try every way to save disk space, apply only the safe ones"
 edition = "2021"
 

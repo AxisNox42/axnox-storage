@@ -318,14 +318,14 @@ mod sys {
 
     /// Copies `p` beside itself with `ditto <flag>` (keeps dates, permissions, extended
     /// attributes, ACLs) and swaps the copy in.
-    fn rewrite(p: &Path, flag: &str, want_compressed: bool) -> Result<(), WofError> {
+    fn rewrite(p: &Path, flags: &[&str], want_compressed: bool) -> Result<(), WofError> {
         let md = std::fs::symlink_metadata(p).map_err(|e| WofError::Other(e.to_string()))?;
         if !md.is_file() {
             return Err(WofError::Other("일반 파일이 아님".into()));
         }
         let tmp = temp_beside(p).ok_or_else(|| WofError::Other("이름 없는 파일".into()))?;
         let _ = std::fs::remove_file(&tmp);
-        let out = Command::new("/usr/bin/ditto").arg(flag).arg(p).arg(&tmp).output().map_err(|e| WofError::Other(e.to_string()))?;
+        let out = Command::new("/usr/bin/ditto").args(flags).arg(p).arg(&tmp).output().map_err(|e| WofError::Other(e.to_string()))?;
         if !out.status.success() {
             let _ = std::fs::remove_file(&tmp);
             let err = String::from_utf8_lossy(&out.stderr).to_lowercase();
@@ -342,6 +342,9 @@ mod sys {
                 let _ = std::fs::remove_file(&tmp);
                 return Err(WofError::NotBeneficial);
             }
+        } else if done.st_flags() & UF_COMPRESSED != 0 {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(WofError::Other("압축을 풀지 못함".into()));
         }
         // the file changed while it was copied: leave the original alone
         let now = std::fs::symlink_metadata(p).map_err(|e| WofError::Other(e.to_string()))?;
@@ -356,14 +359,15 @@ mod sys {
     }
 
     pub fn compress(p: &Path, _algo: Algo) -> Result<(), WofError> {
-        rewrite(p, "--hfsCompression", true)
+        rewrite(p, &["--hfsCompression"], true)
     }
 
     pub fn uncompress(p: &Path) -> Result<(), WofError> {
         if backed(p).is_none() {
             return Ok(());
         }
-        rewrite(p, "--nohfsCompression", false)
+        // ditto keeps a compressed source compressed unless told not to
+        rewrite(p, &["--nohfsCompression", "--nopreserveHFSCompression"], false)
     }
 
     pub fn backed(p: &Path) -> Option<Algo> {

@@ -1,0 +1,18 @@
+{
+  "page": "index.html",
+  "viewport": [1120, 720],
+  "shots": [
+    { "name": "tour-1" },
+    { "name": "tour-2", "focus": "#page-scope > section:nth-of-type(1)" },
+    { "name": "tour-3", "query": "result=1", "focus": "#r-body .summary" },
+    { "name": "tour-4", "query": "result=1", "focus": "#r-methods > section:nth-child(4)" },
+    { "name": "tour-5", "focus": "#page-scope .safe" },
+    { "name": "tour-6", "focus": "#guide-help" },
+    { "name": "help-scope", "clip": "#page-scope > section:nth-of-type(1)", "scale": 1.5 },
+    { "name": "help-methods", "clip": "#page-scope > section:nth-of-type(3)", "scale": 1.5 },
+    { "name": "help-method", "query": "result=1", "clip": "#r-methods > section:nth-child(1)", "scale": 1.5 },
+    { "name": "help-history", "steps": [{ "click": ".tab[data-page=history]" }], "clip": "#hist", "scale": 1.5 },
+    { "name": "help-safe", "clip": "#page-scope .safe", "scale": 1.5 },
+    { "name": "help-limits", "query": "result=1", "clip": "#r-body .limits", "scale": 1.5 }
+  ]
+}

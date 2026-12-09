@@ -6,6 +6,7 @@
 <title>AxNox Storage</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="guide.css">
 </head>
 <body>
 <div class="win">
@@ -106,6 +107,19 @@
           <li>24시간 안에 바뀐 빌드 폴더(빌드 중일 수 있음), 쓰는 중이거나 권한 없는 파일</li>
         </ul>
       </section>
+
+      <section class="card sec guide-card" id="guide-help">
+        <div class="sec-head">
+          <div>
+            <h3>도움말</h3>
+            <p class="help dim">처음 켰을 때 본 안내를 다시 보거나, 기능별 사용 방법을 그림과 함께 봅니다. 어디서든 <kbd>F1</kbd>로도 열려요.</p>
+          </div>
+          <div class="g-actions">
+            <button class="btn sm ghost" data-guide="tour">둘러보기 다시 보기</button>
+            <button class="btn sm primary" data-guide="help">사용 방법</button>
+          </div>
+        </div>
+      </section>
     </main>
 
     <!-- 결과 -->
@@ -198,5 +212,7 @@
 <script src="api.js"></script>
 <script src="icons.js"></script>
 <script src="main.js"></script>
+<script src="guide-data.js"></script>
+<script src="guide.js"></script>
 </body>
 </html>

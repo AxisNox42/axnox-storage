@@ -219,3 +219,4 @@ code,.path{font:13px ui-monospace,Consolas,monospace;color:var(--text-2)}
   .summary{flex-direction:column;align-items:flex-start}
   .s-meta{text-align:left}
 }
+.guide-card .g-actions{display:flex;gap:8px;flex-shrink:0}

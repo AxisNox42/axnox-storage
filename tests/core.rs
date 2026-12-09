@@ -1,4 +1,6 @@
 //! Core tests on real files in a scratch folder on this drive (D:, NTFS).
+// Windows behaviour (NTFS/WOF, process priorities, job objects); macOS has its own tests in src/.
+#![cfg(windows)]
 use axnox_storage::safety::{self, Kind, Reason};
 use axnox_storage::scan::{self, Analysis};
 use axnox_storage::settings::{Methods, Scope, Settings};

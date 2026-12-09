@@ -1,4 +1,6 @@
 //! The CPU limit caps this whole process (own test binary, so the cap does not slow other tests).
+// Windows behaviour (NTFS/WOF, process priorities, job objects); macOS has its own tests in src/.
+#![cfg(windows)]
 use axnox_storage::cpu;
 use std::time::{Duration, Instant};
 

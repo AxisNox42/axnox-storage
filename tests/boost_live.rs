@@ -1,5 +1,7 @@
 //! Real 고속 모드 on this PC's running programs, for about a second. Run by hand:
 //!   cargo test --test boost_live -- --ignored --nocapture
+// Windows behaviour (NTFS/WOF, process priorities, job objects); macOS has its own tests in src/.
+#![cfg(windows)]
 use axnox_storage::boost;
 
 #[test]

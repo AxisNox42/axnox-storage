@@ -1,5 +1,7 @@
 //! Speed check (run by hand): `cargo test --release --test bench -- --ignored --nocapture`
 //! with AXNOX_BENCH_SRC set to a folder of real files (copied, never touched).
+// Windows behaviour (NTFS/WOF, process priorities, job objects); macOS has its own tests in src/.
+#![cfg(windows)]
 use axnox_storage::scan;
 use axnox_storage::settings::{Methods, Scope, Settings};
 use axnox_storage::{apply, wof};

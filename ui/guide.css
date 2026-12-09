@@ -5,7 +5,9 @@
 .axg-scrim.leaving{animation:axg-out .16s ease both}
 @keyframes axg-in{from{opacity:0}}
 @keyframes axg-out{to{opacity:0}}
-.axg-panel{position:relative;display:flex;flex-direction:column;background:var(--s1);color:var(--text);
+.axg-panel{position:relative;display:flex;flex-direction:column;
+  /* UI 팩(클래식 등)의 --s1 이 반투명 유리여도 창은 불투명하게: 바탕색 위에 --s1 을 겹침 */
+  background:linear-gradient(var(--s1),var(--s1)),var(--bg,#121315);color:var(--text);
   border:1px solid var(--border);border-radius:var(--r-l,16px);box-shadow:0 24px 64px rgba(0,0,0,.5);
   font-family:var(--font-ui,system-ui,sans-serif);overflow:hidden;animation:axg-pop .22s var(--ease,ease) both}
 @keyframes axg-pop{from{transform:translateY(8px) scale(.985);opacity:0}}

@@ -81,7 +81,7 @@
         <div class="methods" id="methods">
           <label class="m-row"><span class="m-ic"><i data-ic="broom"></i></span><span class="m-txt"><b>다시 생기는 폴더 정리</b><small>빌드 결과(target)·node_modules·__pycache__·7일 지난 임시 파일</small></span><button class="toggle" data-m="cleanup" role="switch"></button></label>
           <label class="m-row"><span class="m-ic"><i data-ic="copy"></i></span><span class="m-txt"><b>중복 파일</b><small>1MB 넘는 똑같은 파일을 하나만 남기고 휴지통으로</small></span><button class="toggle" data-m="dupes" role="switch"></button></label>
-          <label class="m-row"><span class="m-ic"><i data-ic="compress"></i></span><span class="m-txt"><b>투명 압축 (WOF)</b><small>XPRESS4K·8K·16K·LZX를 모두 시험해서 가장 좋은 것으로. 파일은 평소처럼 열려요</small></span><button class="toggle" data-m="wof" role="switch"></button></label>
+          <label class="m-row"><span class="m-ic"><i data-ic="compress"></i></span><span class="m-txt"><b data-mac="투명 압축 (APFS)">투명 압축 (WOF)</b><small data-mac="macOS 기본 파일 압축(ditto)으로 표본을 시험해서 줄어드는 것만. 파일은 평소처럼 열려요">XPRESS4K·8K·16K·LZX를 모두 시험해서 가장 좋은 것으로. 파일은 평소처럼 열려요</small></span><button class="toggle" data-m="wof" role="switch"></button></label>
           <label class="m-row"><span class="m-ic"><i data-ic="image"></i></span><span class="m-txt"><b>PNG 무손실 최적화</b><small>픽셀은 그대로, 압축만 다시. 3% 넘게 줄면 바꾸고 원본은 휴지통으로</small></span><button class="toggle" data-m="png" role="switch"></button></label>
         </div>
         <div class="age-row">
@@ -98,8 +98,8 @@
       <section class="card sec safe">
         <h3><i data-ic="shield"></i>자동으로 빼는 것</h3>
         <ul class="safe-list">
-          <li>Windows·복구·앱 저장소(WindowsApps) 폴더, 페이지·최대 절전 파일, 시스템 파일</li>
-          <li>바로가기·정션, OneDrive 온라인 전용 파일, 암호화·이미 압축된 파일</li>
+          <li data-mac="macOS 시스템·Unix 폴더, 앱(.app)·프레임워크 안, 앱 컨테이너, 휴지통">Windows·복구·앱 저장소(WindowsApps) 폴더, 페이지·최대 절전 파일, 시스템 파일</li>
+          <li data-mac="심볼릭 링크, iCloud에만 있는 파일, 이미 압축된 파일">바로가기·정션, OneDrive 온라인 전용 파일, 암호화·이미 압축된 파일</li>
           <li>자주 바뀌는 파일(DB·로그·가상 디스크·드라이버)은 압축하지 않아요</li>
           <li>프로그램 폴더 안에서는 중복을 지우거나 PNG를 바꾸지 않아요</li>
           <li>Unity·Unreal·Godot 프로젝트, Unity 에디터·Unreal·Blender·Houdini 설치 폴더, .blend·.psd·.hip 같은 작업 파일 (위 설정으로 끌 수 있음)</li>

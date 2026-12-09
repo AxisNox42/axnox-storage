@@ -32,7 +32,7 @@ fn wof_parallel_speed() {
     }
     for (run, workers) in [("seq", "1"), ("par", "")] {
         let d = base.join(run);
-        let s = Settings { scopes: vec![Scope { path: d.to_string_lossy().into(), on: true }], excludes: vec![], min_age_days: 14, methods: Methods { cleanup: false, dupes: false, wof: true, png: false } };
+        let s = Settings { scopes: vec![Scope { path: d.to_string_lossy().into(), on: true }], excludes: vec![], min_age_days: 14, methods: Methods { cleanup: false, dupes: false, wof: true, png: false }, ..Default::default() };
         let mut a = scan::analyze(&s, &|_| {}, &AtomicBool::new(false)).unwrap();
         for g in a.groups.iter_mut() { g.chosen = Some(wof::Algo::Lzx); g.ratio = 0.3; }
         if workers.is_empty() { std::env::remove_var("AXNOX_STORAGE_WORKERS") } else { std::env::set_var("AXNOX_STORAGE_WORKERS", workers) }

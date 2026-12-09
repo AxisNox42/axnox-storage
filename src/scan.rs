@@ -237,7 +237,21 @@ fn attrs(md: &std::fs::Metadata) -> u32 {
         use std::os::windows::fs::MetadataExt;
         md.file_attributes()
     }
-    #[cfg(not(windows))]
+    // macOS: compressed files and iCloud "dataless" files (reading one downloads it)
+    #[cfg(target_os = "macos")]
+    {
+        use std::os::macos::fs::MetadataExt;
+        let f = md.st_flags();
+        let mut a = 0;
+        if f & 0x20 != 0 {
+            a |= ATTR_COMPRESSED;
+        }
+        if f & 0x4000_0000 != 0 {
+            a |= ATTR_RECALL_ON_DATA;
+        }
+        a
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = md;
         0
@@ -348,7 +362,7 @@ pub fn analyze(settings: &Settings, on: &dyn Fn(&Progress), cancel: &AtomicBool)
         let vi = match vols.iter().position(|v| v.root == root) {
             Some(i) => i,
             None => {
-                let ntfs = wof::volume(&root).is_some_and(|v| v.fs.eq_ignore_ascii_case("NTFS"));
+                let ntfs = wof::volume(&root).is_some_and(|v| wof::supports_fs(&v.fs));
                 vols.push(Vol { root: root.clone(), ntfs });
                 vols.len() - 1
             }

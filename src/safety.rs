@@ -28,7 +28,7 @@ impl Reason {
     pub fn label(self) -> &'static str {
         match self {
             Reason::UserExcluded => "직접 제외한 폴더",
-            Reason::System => "Windows·시스템 파일",
+            Reason::System => if cfg!(target_os = "macos") { "macOS·시스템 파일" } else { "Windows·시스템 파일" },
             Reason::Link => "바로가기·정션 (다른 곳을 가리킴)",
             Reason::Cloud => "클라우드 온라인 전용 파일 (읽으면 받아짐)",
             Reason::Encrypted => "암호화된 파일",
@@ -39,7 +39,7 @@ impl Reason {
             Reason::Volatile => "자주 바뀌는 파일 (DB·로그·가상 디스크·드라이버)",
             Reason::Media => "이미 압축된 형식 (사진·영상·음악·zip)",
             Reason::Tiny => "너무 작은 파일 (8KB 미만)",
-            Reason::NotNtfs => "NTFS가 아닌 드라이브",
+            Reason::NotNtfs => if cfg!(target_os = "macos") { "APFS가 아닌 디스크" } else { "NTFS가 아닌 드라이브" },
             Reason::AppFolder => "프로그램 폴더 안",
             Reason::WorkProject => "작업 프로젝트·작업 도구·작업 파일 (Unity·Unreal·Blender 등)",
             Reason::LowGain => "시도해 보니 거의 안 줄어듦",
@@ -107,9 +107,12 @@ fn under(path: &str, dir: &str) -> bool {
     path == dir || path.starts_with(&format!("{dir}\\"))
 }
 
-/// Folders that belong to Windows itself. Never scanned.
+/// Folders that belong to the system itself. Never scanned.
 pub fn is_system_path(p: &Path) -> bool {
     let s = lower(p);
+    if cfg!(target_os = "macos") {
+        return is_mac_system_path(&s);
+    }
     let windir = env_dir("SystemRoot", r"C:\Windows");
     let progdata = env_dir("ProgramData", r"C:\ProgramData");
     if under(&s, &windir) || under(&s, &format!("{progdata}\\microsoft")) || under(&s, &format!("{progdata}\\packages")) {
@@ -129,6 +132,23 @@ pub fn is_system_path(p: &Path) -> bool {
     parts.len() >= 2 && parts[0].ends_with(':') && matches!(parts[1], "recovery" | "boot" | "efi")
 }
 
+/// macOS: the sealed system volume, Unix folders, system data, app bundles (signed code: a
+/// changed file inside would not break the signature, but Storage keeps out of them anyway),
+/// and per-app containers. `s` is lower case with backslash separators.
+fn is_mac_system_path(s: &str) -> bool {
+    let parts: Vec<&str> = s.split('\\').filter(|c| !c.is_empty()).collect();
+    let Some(first) = parts.first() else { return false };
+    if matches!(*first, "system" | "usr" | "bin" | "sbin" | "private" | "cores" | "dev" | "opt" | "etc" | "var" | "tmp")
+        || (*first == "library" && parts.get(1).is_some_and(|c| matches!(*c, "apple" | "updates" | "caches" | "systemextensions")))
+    {
+        return true;
+    }
+    parts.iter().any(|c| {
+        c.ends_with(".app") || c.ends_with(".framework") || c.ends_with(".bundle") || c.ends_with(".kext")
+            || matches!(*c, ".trash" | ".spotlight-v100" | ".fseventsd" | ".documentrevisions-v100" | "mobilesync" | "containers" | "group containers")
+    })
+}
+
 /// Files Windows keeps open for itself.
 pub fn is_system_file(name_lower: &str) -> bool {
     matches!(name_lower, "pagefile.sys" | "hiberfil.sys" | "swapfile.sys" | "dumpstack.log.tmp" | "dumpstack.log" | "bootmgr")
@@ -139,7 +159,7 @@ pub fn is_system_file(name_lower: &str) -> bool {
 pub fn is_app_component(c_lower: &str) -> bool {
     matches!(
         c_lower,
-        "program files" | "program files (x86)" | "programdata" | "appdata" | "steamapps" | "steamlibrary"
+        "program files" | "program files (x86)" | "programdata" | "appdata" | "steamapps" | "steamlibrary" | "library" | "applications"
             | "node_modules" | "site-packages" | "epic games" | "riot games" | "xboxgames"
     ) || (c_lower.starts_with('.') && c_lower.len() > 1)
 }
@@ -191,8 +211,17 @@ pub fn is_work_tool(dir: &Path) -> Option<&'static str> {
     let name = dir.file_name()?.to_string_lossy().to_lowercase();
     let has = |rel: &str| dir.join(rel).is_file();
     let version_like = name.starts_with(|c: char| c.is_ascii_digit()) && name.contains('.');
-    if version_like && has("Editor/Unity.exe") {
+    if version_like && (has("Editor/Unity.exe") || dir.join("Unity.app").is_dir()) {
         return Some("Unity");
+    }
+    // macOS app bundles of the same tools
+    match name.as_str() {
+        "unity.app" | "unity hub.app" => return Some("Unity"),
+        n if n.starts_with("blender") && n.ends_with(".app") => return Some("Blender"),
+        n if n.starts_with("houdini") && (n.ends_with(".app") || dir.join("Frameworks/Houdini.framework").is_dir()) => return Some("Houdini"),
+        n if n.starts_with("ue_") && dir.join("Engine/Binaries/Mac").is_dir() => return Some("Unreal Engine"),
+        "epic games" if dir.join("UE_5.0").is_dir() => return Some("Unreal Engine"),
+        _ => {}
     }
     match name.as_str() {
         "editor" if has("Unity.exe") => Some("Unity"),

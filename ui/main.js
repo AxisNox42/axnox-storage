@@ -364,7 +364,18 @@ api.listen('work-error', (e) => {
   else showError(e.payload);
 });
 
+// macOS: its own wording (data-mac), and no boost mode (it lowers other Windows processes)
+const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
+function applyPlatform() {
+  if (!IS_MAC) return;
+  document.body.classList.add('mac');
+  for (const el of document.querySelectorAll('[data-mac]')) el.textContent = el.dataset.mac;
+  const boost = document.getElementById('boost-row');
+  if (boost) boost.hidden = true;
+}
+
 async function init() {
+  applyPlatform();
   hydrateIcons();
   try {
     const s = await api.invoke('get_state');

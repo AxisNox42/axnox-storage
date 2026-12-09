@@ -109,20 +109,34 @@ pub const NOT_OFFERED: [NotOffered; 6] = [
         gain: "중복과 같음",
         reason: "한쪽을 고치면 다른 쪽도 같이 바뀌어요. 대신 남는 사본을 휴지통으로 보내요.",
     },
+    #[cfg(not(target_os = "macos"))]
     NotOffered {
         title: "NTFS 기본 압축 (LZNT1)",
         gain: "투명 압축보다 적음",
         reason: "덜 줄고, 파일을 고칠 때마다 조각나서 느려져요.",
+    },
+    #[cfg(target_os = "macos")]
+    NotOffered {
+        title: "LZFSE·LZVN 압축 (afsctool)",
+        gain: "투명 압축과 비슷",
+        reason: "macOS에 기본으로 없는 도구가 필요해요. 기본 도구(ditto)가 쓰는 방식만 써요.",
     },
     NotOffered {
         title: "zip·docx·pdf 안쪽 다시 압축",
         gain: "5~20%",
         reason: "파일 형식이 깨지거나 서명이 맞지 않게 될 수 있어요.",
     },
+    #[cfg(not(target_os = "macos"))]
     NotOffered {
         title: "Windows 폴더 압축",
         gain: "수 GB",
         reason: "업데이트·부팅 문제가 생길 수 있어요. Windows 자체 기능(compact /compactos)으로만 하세요.",
+    },
+    #[cfg(target_os = "macos")]
+    NotOffered {
+        title: "시스템·앱(.app) 압축",
+        gain: "수 GB",
+        reason: "시스템은 이미 압축되어 있고 잠겨 있어요. 앱 안 파일은 서명된 코드라 건드리지 않아요.",
     },
 ];
 
@@ -266,7 +280,7 @@ pub fn build(a: &Analysis) -> Report {
         let (items, more) = top(items);
         methods.push(MethodReport {
             id: "wof",
-            title: "투명 압축 (Windows WOF)",
+            title: if cfg!(target_os = "macos") { "투명 압축 (APFS)" } else { "투명 압축 (Windows WOF)" },
             desc: "파일을 압축한 채로 그대로 써요. 프로그램·게임도 평소처럼 열리고, 압축 풀기 없이 읽혀요.",
             enabled: m.wof,
             saving,

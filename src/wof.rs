@@ -1,6 +1,7 @@
-//! Windows transparent compression (WOF, the engine behind `compact /exe`).
-//! Every program still reads the file normally; NTFS decompresses on read.
-//! A program that rewrites the file stores it uncompressed again, which is harmless.
+//! Transparent compression. Windows: WOF, the engine behind `compact /exe` (NTFS decompresses on
+//! read). macOS: APFS/HFS+ file compression (decmpfs, what `ditto --hfsCompression` writes).
+//! Every program still reads the file normally. A program that rewrites the file stores it
+//! uncompressed again, which is harmless.
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
@@ -10,11 +11,17 @@ pub enum Algo {
     Xpress8k,
     Xpress16k,
     Lzx,
+    /// macOS file compression (zlib, as `ditto --hfsCompression` writes it).
+    Apfs,
 }
 
 impl Algo {
     /// Fastest to read first.
+    #[cfg(not(target_os = "macos"))]
     pub const ALL: [Algo; 4] = [Algo::Xpress4k, Algo::Xpress8k, Algo::Xpress16k, Algo::Lzx];
+    /// macOS writes one kind.
+    #[cfg(target_os = "macos")]
+    pub const ALL: [Algo; 1] = [Algo::Apfs];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -22,6 +29,7 @@ impl Algo {
             Algo::Xpress8k => "XPRESS8K",
             Algo::Xpress16k => "XPRESS16K",
             Algo::Lzx => "LZX",
+            Algo::Apfs => "APFS",
         }
     }
 
@@ -32,6 +40,7 @@ impl Algo {
             Algo::Lzx => 1,
             Algo::Xpress8k => 2,
             Algo::Xpress16k => 3,
+            Algo::Apfs => u32::MAX,
         }
     }
 }
@@ -288,7 +297,129 @@ mod sys {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod sys {
+    use super::{Algo, Volume, WofError};
+    use std::ffi::{CStr, CString};
+    use std::os::macos::fs::MetadataExt as _;
+    use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::MetadataExt;
+    use std::path::{Path, PathBuf};
+    use std::process::Command;
+
+    /// `st_flags` bit of a compressed file.
+    const UF_COMPRESSED: u32 = 0x20;
+
+    /// A hidden file next to `p` (same folder, so the swap is a rename on one volume).
+    fn temp_beside(p: &Path) -> Option<PathBuf> {
+        let name = p.file_name()?.to_string_lossy();
+        Some(p.with_file_name(format!(".axnox-storage-{}-{name}", std::process::id())))
+    }
+
+    /// Copies `p` beside itself with `ditto <flag>` (keeps dates, permissions, extended
+    /// attributes, ACLs) and swaps the copy in.
+    fn rewrite(p: &Path, flag: &str, want_compressed: bool) -> Result<(), WofError> {
+        let md = std::fs::symlink_metadata(p).map_err(|e| WofError::Other(e.to_string()))?;
+        if !md.is_file() {
+            return Err(WofError::Other("일반 파일이 아님".into()));
+        }
+        let tmp = temp_beside(p).ok_or_else(|| WofError::Other("이름 없는 파일".into()))?;
+        let _ = std::fs::remove_file(&tmp);
+        let out = Command::new("/usr/bin/ditto").arg(flag).arg(p).arg(&tmp).output().map_err(|e| WofError::Other(e.to_string()))?;
+        if !out.status.success() {
+            let _ = std::fs::remove_file(&tmp);
+            let err = String::from_utf8_lossy(&out.stderr).to_lowercase();
+            return Err(if err.contains("permission") || err.contains("not permitted") {
+                WofError::Denied
+            } else {
+                WofError::Other(String::from_utf8_lossy(&out.stderr).trim().to_string())
+            });
+        }
+        let done = std::fs::symlink_metadata(&tmp).map_err(|e| WofError::Other(e.to_string()))?;
+        if want_compressed {
+            let smaller = done.st_flags() & UF_COMPRESSED != 0 && done.blocks() < md.blocks();
+            if !smaller {
+                let _ = std::fs::remove_file(&tmp);
+                return Err(WofError::NotBeneficial);
+            }
+        }
+        // the file changed while it was copied: leave the original alone
+        let now = std::fs::symlink_metadata(p).map_err(|e| WofError::Other(e.to_string()))?;
+        if now.len() != md.len() || now.mtime() != md.mtime() || now.mtime_nsec() != md.mtime_nsec() {
+            let _ = std::fs::remove_file(&tmp);
+            return Err(WofError::InUse);
+        }
+        std::fs::rename(&tmp, p).map_err(|e| {
+            let _ = std::fs::remove_file(&tmp);
+            WofError::Other(e.to_string())
+        })
+    }
+
+    pub fn compress(p: &Path, _algo: Algo) -> Result<(), WofError> {
+        rewrite(p, "--hfsCompression", true)
+    }
+
+    pub fn uncompress(p: &Path) -> Result<(), WofError> {
+        if backed(p).is_none() {
+            return Ok(());
+        }
+        rewrite(p, "--nohfsCompression", false)
+    }
+
+    pub fn backed(p: &Path) -> Option<Algo> {
+        let md = std::fs::symlink_metadata(p).ok()?;
+        (md.st_flags() & UF_COMPRESSED != 0).then_some(Algo::Apfs)
+    }
+
+    pub fn on_disk(p: &Path) -> Option<u64> {
+        std::fs::symlink_metadata(p).ok().map(|m| m.blocks() * 512)
+    }
+
+    pub fn link_count(p: &Path) -> u32 {
+        std::fs::symlink_metadata(p).map(|m| m.nlink() as u32).unwrap_or(1)
+    }
+
+    fn statfs(p: &Path) -> Option<libc::statfs> {
+        let c = CString::new(p.as_os_str().as_bytes()).ok()?;
+        let mut st: libc::statfs = unsafe { std::mem::zeroed() };
+        (unsafe { libc::statfs(c.as_ptr(), &mut st) } == 0).then_some(st)
+    }
+
+    fn cstr(buf: &[libc::c_char]) -> String {
+        unsafe { CStr::from_ptr(buf.as_ptr()) }.to_string_lossy().into_owned()
+    }
+
+    /// The mount point the path is on (`/` for the system disk, `/Volumes/X` for others).
+    pub fn volume_root(p: &Path) -> Option<String> {
+        statfs(p).map(|st| cstr(&st.f_mntonname))
+    }
+
+    pub fn volume(root: &str) -> Option<Volume> {
+        let st = statfs(Path::new(root))?;
+        let bs = st.f_bsize as u64;
+        Some(Volume { root: root.to_string(), fs: cstr(&st.f_fstypename), total: st.f_blocks * bs, free: st.f_bavail * bs })
+    }
+
+    /// The system disk and other mounted local disks (no network or system-only volumes).
+    pub fn volumes() -> Vec<Volume> {
+        let mut out: Vec<Volume> = volume("/").into_iter().collect();
+        if let Ok(list) = std::fs::read_dir("/Volumes") {
+            for e in list.flatten() {
+                let root = e.path().to_string_lossy().into_owned();
+                if let Some(v) = volume(&root) {
+                    let st = statfs(Path::new(&root));
+                    let local = st.is_some_and(|s| s.f_flags & libc::MNT_LOCAL as u32 != 0);
+                    if local && !out.iter().any(|o| o.root == v.root) {
+                        out.push(v);
+                    }
+                }
+            }
+        }
+        out
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod sys {
     use super::{Algo, Volume, WofError};
     use std::path::Path;
@@ -345,7 +476,41 @@ pub fn volume_root(p: &Path) -> Option<String> {
 pub fn volume(root: &str) -> Option<Volume> {
     sys::volume(root)
 }
+/// True when files on a volume with this file system can be compressed transparently.
+pub fn supports_fs(fs: &str) -> bool {
+    if cfg!(target_os = "macos") {
+        fs.eq_ignore_ascii_case("apfs") || fs.eq_ignore_ascii_case("hfs")
+    } else {
+        fs.eq_ignore_ascii_case("NTFS")
+    }
+}
+
 /// Local fixed and removable drives with their file system and free space.
 pub fn volumes() -> Vec<Volume> {
     sys::volumes()
+}
+
+#[cfg(all(test, target_os = "macos"))]
+mod mac_tests {
+    use super::*;
+
+    #[test]
+    fn apfs_roundtrip_keeps_content_and_date() {
+        let dir = std::env::temp_dir().join(format!("axnox-wof-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("a.txt");
+        let body: Vec<u8> = "AxNox Storage compress me ".repeat(20_000).into_bytes();
+        std::fs::write(&p, &body).unwrap();
+        let before = std::fs::metadata(&p).unwrap().modified().unwrap();
+        compress(&p, Algo::Apfs).unwrap();
+        assert_eq!(backed(&p), Some(Algo::Apfs));
+        assert!(on_disk(&p).unwrap() < body.len() as u64);
+        assert_eq!(std::fs::read(&p).unwrap(), body);
+        assert_eq!(std::fs::metadata(&p).unwrap().modified().unwrap(), before);
+        uncompress(&p).unwrap();
+        assert_eq!(backed(&p), None);
+        assert_eq!(std::fs::read(&p).unwrap(), body);
+        assert!(supports_fs(&volume(&volume_root(&p).unwrap()).unwrap().fs));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }
